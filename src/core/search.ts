@@ -9,6 +9,9 @@ const FAMILIAR_NAMES: Readonly<Record<number, string>> = {
 
 export const familiarName = (id: number): string | undefined => FAMILIAR_NAMES[id];
 
+/** Upper stages left in orbit. Many are among the brightest things in the night sky. */
+export const isRocketBody = (name: string): boolean => /\bR\/B\b/.test(name);
+
 const fold = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Lower is better; null is no match. */

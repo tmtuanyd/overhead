@@ -10,7 +10,13 @@ export interface PassPoint extends LookAngle {
 
 export type PassVisibility =
   /** The satellite is sunlit against a dark sky for part of the pass. */
-  | { readonly kind: 'visible'; readonly from: number; readonly to: number }
+  | {
+      readonly kind: 'visible';
+      readonly from: number;
+      readonly to: number;
+      /** The highest point while visible. The pass itself may peak later, in the dark. */
+      readonly best: PassPoint;
+    }
   /** The sky is too bright for the whole pass. */
   | { readonly kind: 'daylight' }
   /** The sky is dark, but the satellite is in the Earth's shadow. */
@@ -117,23 +123,26 @@ function judgeVisibility(
 ): PassVisibility {
   let start: number | null = null;
   let end = 0;
+  let best: PassPoint = { time: from, azimuth: 0, elevation: -90 };
   let sawDarkSky = false;
   // A pass that lasts hours does not need ten-second precision.
   const step = Math.max(VISIBILITY_STEP, (to - from) / 400);
   for (let time = from; time <= to; time += step) {
     const state = stateAt(satrec, time);
     if (state === null) continue;
-    if (lookAngle(observer, state.position).elevation < USEFUL_ELEVATION) continue;
+    const look = lookAngle(observer, state.position);
+    if (look.elevation < USEFUL_ELEVATION) continue;
     const dark = sunElevation(observer, time) < DARK_SKY_SUN_ELEVATION;
     sawDarkSky ||= dark;
     if (dark && isSunlit(state.position, time)) {
       start ??= time;
       end = time;
+      if (look.elevation > best.elevation) best = { time, ...look };
     } else if (start !== null) {
       break;
     }
   }
-  if (start !== null) return { kind: 'visible', from: start, to: end };
+  if (start !== null) return { kind: 'visible', from: start, to: end, best };
   return { kind: sawDarkSky ? 'shadow' : 'daylight' };
 }
 

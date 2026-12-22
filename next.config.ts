@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
     },
+    // satellite.js also ships WebAssembly builds that start workers from their own file, which
+    // sends the bundler round in circles. We use its plain JavaScript SGP4 (docs/adr/0003).
+    resolveAlias: {
+      '#wasm-single-thread': './src/core/empty-module.ts',
+      '#wasm-multi-thread': './src/core/empty-module.ts',
+    },
   },
   // The snapshot is read with fs, which the bundler cannot see.
   outputFileTracingIncludes: { '/api/**': ['./data/snapshot/**'] },

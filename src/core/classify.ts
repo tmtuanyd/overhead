@@ -59,7 +59,7 @@ export const GROUP_LABELS: Readonly<Record<Group, string>> = {
   bright: 'Brightest',
   starlink: 'Starlink',
   oneweb: 'OneWeb',
-  kuiper: 'Amazon Kuiper',
+  kuiper: 'Amazon Leo (Kuiper)',
   navigation: 'Navigation',
   weather: 'Weather',
   earth: 'Earth observation',

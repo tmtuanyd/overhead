@@ -1,26 +1,280 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/overpass/wght.css';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Design tokens.
+ *
+ * The page is the night sky: true black, and nothing on it brighter than it needs to be. The
+ * colours that carry meaning come from the subject. Warm light means sunlight, on a satellite
+ * or on the horizon; the time strip uses the colours of twilight. Overpass, the open version
+ * of the American road-sign alphabet, is made to be read at a glance, in the dark.
+ */
+@theme {
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+
+  --color-ink: #eff2f5;
+  --color-dim: #a4aeb9;
+  --color-line: #ffffff1c;
+  --color-field: #15191e;
+  --color-raise: #20262d;
+  --color-press: #2e363f;
+  --color-sun: #ffd08a;
+  --color-sun-bright: #ffdca6;
+  --color-sun-deep: #f0bd72;
+  --color-live: #6fd0b4;
+  --color-warn: #ffab8a;
+
+  --radius-field: 0.625rem;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.125rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    background: #000;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    font-synthesis: none;
+    -webkit-text-size-adjust: 100%;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+    line-height: 1.45;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sun);
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'] {
+    appearance: none;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid #77828e;
+    border-radius: 0.3rem;
+    background: center / 0.8rem no-repeat;
+  }
+  input[type='checkbox']:checked {
+    border-color: var(--color-sun);
+    background-color: var(--color-sun);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 6.5 2.7 2.7L10 3.5' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E");
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .text-link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-dim);
+    text-underline-offset: 0.2em;
+    color: var(--color-ink);
+    border-radius: 2px;
+  }
+  .text-link:hover {
+    color: var(--color-sun);
+    text-decoration-color: currentColor;
+  }
+
+  .select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5' fill='none' stroke='%23a4aeb9' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 0.8rem;
+    background-repeat: no-repeat;
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.5rem;
+    margin-inline: -0.625rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-field);
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+  .filter-row:hover {
+    background: var(--color-field);
+  }
+
+  .scroll-area {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-press) transparent;
+  }
+
+  /* Panels have no boxes. These keep their text legible when the Earth is zoomed in behind. */
+  .scrim-left,
+  .scrim-right,
+  .scrim-bottom {
+    position: fixed;
+    inset-block: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .scrim-bottom {
+    inset: auto 0 0;
+    height: 13rem;
+    background: linear-gradient(0deg, rgb(0 0 0 / 0.86) 55%, transparent);
+  }
+  .scrim-left {
+    left: 0;
+    width: 28rem;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.92) 72%, transparent);
+  }
+  .scrim-right {
+    right: 0;
+    width: 25rem;
+    background: linear-gradient(270deg, rgb(0 0 0 / 0.92) 72%, transparent);
+  }
+
+  .globe,
+  .labels {
+    position: fixed;
+    inset: 0;
+  }
+  .globe {
+    animation: arrive 900ms ease-out;
+  }
+  .globe canvas {
+    touch-action: none;
+  }
+  .globe canvas:focus-visible {
+    outline-offset: -4px;
+  }
+  .labels {
+    overflow: hidden;
+    pointer-events: none;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The outer element is moved by the frame loop; the inner one is placed beside the dot. */
+  .label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    white-space: nowrap;
+    text-shadow:
+      0 0 3px #000,
+      0 0 8px #000;
+  }
+  .label > span {
+    position: absolute;
+    left: 0.75rem;
+    top: 0;
+    transform: translateY(-50%);
+  }
+  .label-landmark {
+    color: var(--color-ink);
+    opacity: 0.85;
+  }
+  .label-hovered {
+    z-index: 1;
+  }
+  .label-hovered > span:not(:empty) {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-field);
+    background: var(--color-raise);
+    text-shadow: none;
+  }
+  .label-hovered b,
+  .label-hovered small {
+    display: block;
+  }
+  .label-hovered b {
+    font-weight: 600;
+  }
+  .label-hovered small {
+    font-size: 0.8125rem;
+    color: var(--color-dim);
+  }
+  .label-selected {
+    font-weight: 600;
+    color: var(--color-sun);
+  }
+  .label-selected::before,
+  .label-place::before,
+  .label-hovered::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--color-sun);
+    border-radius: 50%;
+  }
+  .label-hovered::before {
+    border-color: var(--color-ink);
+  }
+  .label-place::before {
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border: 2px solid #000;
+    background: var(--color-ink);
+  }
+
+  .strip-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+    border-radius: 999px;
+  }
+  .strip-input::-webkit-slider-thumb {
+    appearance: none;
+    width: 6px;
+    height: 40px;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 0 0 2px #000;
+  }
+  .strip-input::-moz-range-thumb {
+    width: 6px;
+    height: 40px;
+    border: 0;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 0 0 2px #000;
+  }
+  .strip-input::-moz-range-track {
+    background: transparent;
+  }
 }

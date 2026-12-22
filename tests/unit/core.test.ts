@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildSatellites, matchesFilters, orbitShape, orbitType } from '@/core/classify';
+import { decodeCities, searchCities } from '@/core/cities';
 import * as clock from '@/core/clock';
+import { parseCoordinates } from '@/core/coordinates';
 import type { ElementsPayload } from '@/core/elements';
 import { toSatrec } from '@/core/elements';
 import { EARTH_RADIUS_KM, stateAt } from '@/core/frames';
+import { describeHeight, formatDuration } from '@/core/format';
 import { keyframeStep, sampleKeyframes, type Keyframe } from '@/core/keyframes';
 import { isBehindEarth, pickNearest } from '@/core/picking';
 import { reliability } from '@/core/reliability';
@@ -199,5 +202,35 @@ describe('reliability', () => {
     expect(reliability(DAY, 0)).toBe('good');
     expect(reliability(-5 * DAY, 0)).toBe('rough');
     expect(reliability(30 * DAY, 0)).toBe('poor');
+  });
+});
+
+describe('places', () => {
+  it('reads coordinates in the usual notations', () => {
+    expect(parseCoordinates('21.03, 105.85')).toEqual({ latitude: 21.03, longitude: 105.85 });
+    expect(parseCoordinates('33.9 S 151.2 E')).toEqual({ latitude: -33.9, longitude: 151.2 });
+    expect(parseCoordinates('51.5N, 0.1W')).toEqual({ latitude: 51.5, longitude: -0.1 });
+    for (const text of ['91, 0', '10, 181', 'Hanoi', '12']) expect(parseCoordinates(text)).toBeNull();
+  });
+
+  it('finds cities without their accents, largest first', () => {
+    const cities = decodeCities([
+      ['London', '', 'United Kingdom', 51.5, -0.1],
+      ['São Paulo', 'Sao Paulo', 'Brazil', -23.6, -46.6],
+      ['London', '', 'Canada', 43, -81.2],
+    ]);
+    expect(searchCities(cities, 'são p', 5)[0].country).toBe('Brazil');
+    expect(searchCities(cities, 'sao', 5)).toHaveLength(1);
+    expect(searchCities(cities, 'london', 5).map((c) => c.country)).toEqual(['United Kingdom', 'Canada']);
+  });
+});
+
+describe('text', () => {
+  it('describes directions and durations in words', () => {
+    expect(describeHeight(86, 10)).toBe('Almost straight up');
+    expect(describeHeight(30, 230)).toBe('Halfway up in the southwest');
+    expect(describeHeight(12, 359)).toBe('Low in the north');
+    expect(formatDuration(134 * 60_000)).toBe('2 h 14 min');
+    expect(formatDuration(-3 * DAY)).toBe('3 days');
   });
 });
