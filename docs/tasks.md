@@ -9,7 +9,7 @@ The work as it was cut up, in dependency order. "Done" means the check in the la
 | CORE-3 | Clock that cannot drift | Live, paused, faster and jumped all follow from one stored anchor | `core.test.ts` | Done |
 | CORE-4 | Interpolation between keyframes | Within 10 m of SGP4 at normal speed, 500 m at 900 times | `core.test.ts`, four orbit types | Done |
 | BE-1 | Client for CelesTrak that keeps its rules | CSV, compressed, stops at the first response other than 200, rejects a damaged list | `server.test.ts` | Done |
-| BE-2 | Two-hour slots with stale and snapshot fallback | Requests at least two hours apart under steady traffic, failures and restarts | `server.test.ts` over simulated days; a production server against a simulated CelesTrak | Done; not yet run against the real one |
+| BE-2 | Two-hour slots with stale and snapshot fallback | Requests at least two hours apart under steady traffic, failures and restarts | `server.test.ts` over simulated days; a production server against a simulated CelesTrak | Done; first live download on 23 December 2026 |
 | BE-3 | `/api/elements` with one error shape and documented contract | ETag gives 304, CDN headers, request id, OpenAPI matches the schemas | `openapi.test.ts`, manual requests | Done |
 | BE-4 | Health and logs | The state of the data can be read without the page; failures are one searchable event | Manual requests | Done; no alert is connected |
 | BE-5 | Dated snapshot and its refresh script | Fails without writing anything if a download fails or is too soon | Run against a simulated CelesTrak | Done |
@@ -29,6 +29,5 @@ The work as it was cut up, in dependency order. "Done" means the check in the la
 
 | Goal | Why not |
 | --- | --- |
-| Run the live path against CelesTrak | Development data was downloaded once, by hand, to respect its limits. The first deployment will be the first live run: watch for `upstream.downloaded` in the logs. |
 | Real phones, Safari and Firefox | Not available during the work |
 | Predicted brightness | No open, reliable source of standard magnitudes was found |

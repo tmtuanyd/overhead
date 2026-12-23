@@ -67,7 +67,7 @@ There are no accounts, no database, no uploads and no secrets. What is left:
 
 ## Known limits
 
-- The live path has been run only against a simulated CelesTrak.
+- The live path has downloaded from CelesTrak since 23 December 2026. How it behaves when CelesTrak refuses or fails has been seen only against a simulated one.
 - Two server instances can ask in the same second at the start of a slot ([ADR 2](adr/0002-slots-for-upstream-requests.md)).
 - A tab left open keeps the elements it started with. Their age is shown and grows.
 - Refraction, polar motion, UT1, clouds and brightness are ignored.

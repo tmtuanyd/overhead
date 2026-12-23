@@ -2,6 +2,8 @@
 
 A live 3D globe of every active satellite, and what will pass over you tonight.
 
+**Live demo: <https://overhead-sable.vercel.app>**
+
 ![London at dusk, with a bright rocket stage selected: its orbit, ground track, the area that can see it, and its path across the local sky](docs/screenshot.jpg)
 
 - **About 17,000 satellites in their real positions**, computed in your browser from CelesTrak's public orbital data, over an Earth lit by the sun as it is right now.
