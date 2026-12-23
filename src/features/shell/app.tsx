@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { matchesFilters } from '@/core/classify';
 import { formatCount } from '@/core/format';
 import {
   CatalogueProvider,
@@ -15,7 +16,7 @@ import type { Insets } from '@/features/globe/camera-rig';
 import { OverheadPanel } from '@/features/overhead/overhead-panel';
 import { readPlace, writePlace } from '@/features/overhead/place-storage';
 import { TonightProvider } from '@/features/overhead/tonight';
-import { SatellitePanel } from '@/features/satellite/satellite-panel';
+import { SatelliteCard, SatellitePanel } from '@/features/satellite/satellite-panel';
 import { TimeBar } from '@/features/time/time-bar';
 import { useStore, type Panel } from '@/state/store';
 import { IconButton, PrimaryButton } from '@/ui/button';
@@ -68,6 +69,7 @@ function PanelSwitch({ showCurrent }: { readonly showCurrent: boolean }) {
 function Headline() {
   const state = useCatalogueState();
   const live = useStore((store) => store.clock.mode === 'live');
+  const filters = useStore((store) => store.filters);
   if (state.phase === 'failed') {
     return (
       <div role="alert" className="space-y-3">
@@ -78,11 +80,20 @@ function Headline() {
       </div>
     );
   }
+  if (state.phase === 'loading') {
+    return (
+      <p className="text-dim" role="status">
+        Loading every active satellite.
+      </p>
+    );
+  }
+  const { satellites, satelliteCount } = state.catalogue;
+  const filtered = filters.groups.length + filters.orbits.length > 0;
   return (
-    <p className="text-dim" role="status">
-      {state.phase === 'loading'
-        ? 'Loading every active satellite.'
-        : `${formatCount(state.catalogue.satelliteCount)} satellites, ${live ? 'where they are right now' : 'at the time you chose'}.`}
+    <p className="text-dim">
+      {filtered
+        ? `${formatCount(satellites.filter((s) => matchesFilters(s, filters)).length)} chosen of ${formatCount(satellites.length)}.`
+        : `${formatCount(satelliteCount)} satellites, ${live ? 'where they are right now' : 'at the time you chose'}.`}
     </p>
   );
 }
@@ -98,17 +109,17 @@ function Layout() {
   const { phase } = useCatalogueState();
   const selectedId = useStore((state) => state.selected);
   const satellite = useSatellite(selectedId);
-  const sheetOpen = useStore((state) => state.sheetOpen);
-  const setSheetOpen = useStore((state) => state.setSheetOpen);
+  const sheet = useStore((state) => state.sheet);
+  const setSheet = useStore((state) => state.setSheet);
+  const sheetOpen = sheet !== 'closed';
   const unknown = phase === 'ready' && selectedId !== null && satellite === null;
-  const covered = sheetOpen || satellite !== null;
 
   const insets = useMemo<Insets>(
     () =>
       wide
         ? { left: RAIL_WIDTH, right: satellite ? DETAIL_WIDTH : 0, top: 0, bottom: 116 }
-        : { left: 0, right: 0, top: 56, bottom: covered ? window.innerHeight * 0.52 : 250 },
-    [wide, satellite, covered],
+        : { left: 0, right: 0, top: 56, bottom: sheetOpen ? window.innerHeight * 0.52 : satellite ? 300 : 250 },
+    [wide, satellite, sheetOpen],
   );
 
   useEffect(() => {
@@ -116,11 +127,11 @@ function Layout() {
       if (event.key !== 'Escape') return;
       const { selected, select } = useStore.getState();
       if (selected !== null) select(null);
-      else setSheetOpen(false);
+      else setSheet('closed');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setSheetOpen]);
+  }, [setSheet]);
 
   const notice = unknown && (
     <div role="alert" className="flex items-start gap-2 rounded-field bg-field p-3 text-sm">
@@ -141,7 +152,7 @@ function Layout() {
         <div className="scrim-bottom" />
         <div className="scrim-left" />
         {satellite && <div className="scrim-right" />}
-        <aside className="fixed inset-y-0 left-0 z-10 flex w-96 flex-col gap-5 px-7 pt-7">
+        <aside aria-label="Find satellites and passes" className="fixed inset-y-0 left-0 z-10 flex w-96 flex-col gap-5 px-7 pt-7">
           <header>
             <h1 className="text-3xl font-bold tracking-tight">Overhead</h1>
             <Headline />
@@ -162,7 +173,7 @@ function Layout() {
           )}
         </aside>
         {satellite && (
-          <aside className="scroll-area fixed top-0 right-0 bottom-0 z-10 w-82 px-6 py-7">
+          <aside aria-label="Chosen satellite" className="scroll-area fixed top-0 right-0 bottom-0 z-10 w-82 px-6 py-7">
             <SatellitePanel key={satellite.id} satellite={satellite} />
           </aside>
         )}
@@ -182,7 +193,7 @@ function Layout() {
       <GlobeArea insets={insets} />
       <header className="pointer-events-none fixed inset-x-0 top-0 z-10 px-4 pt-3">
         <h1 className="text-2xl font-bold tracking-tight">Overhead</h1>
-        {!covered && (
+        {!sheetOpen && (
           <div className="pointer-events-auto w-fit text-sm">
             <Headline />
           </div>
@@ -190,9 +201,9 @@ function Layout() {
       </header>
       {phase === 'ready' && (
         <div className="fixed inset-x-0 bottom-0 z-10 flex max-h-dvh flex-col bg-linear-to-t from-black from-85% to-transparent px-4 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {covered ? (
+          {sheetOpen ? (
             <div className="sheet scroll-area -mx-4 h-[52dvh] px-4 pt-4 pb-6">
-              {satellite ? (
+              {satellite && sheet === 'details' ? (
                 <SatellitePanel key={satellite.id} satellite={satellite} />
               ) : (
                 <div className="space-y-4">
@@ -200,7 +211,7 @@ function Layout() {
                     <div className="flex-1">
                       <PanelSwitch showCurrent />
                     </div>
-                    <IconButton icon="close" label="Close panel" onClick={() => setSheetOpen(false)} />
+                    <IconButton icon="close" label="Close panel" onClick={() => setSheet('closed')} />
                   </div>
                   <SatelliteSearch />
                   <RailContent />
@@ -214,6 +225,7 @@ function Layout() {
           ) : (
             <div className="space-y-3">
               {notice}
+              {satellite && <SatelliteCard satellite={satellite} />}
               <TimeBar />
               <PanelSwitch showCurrent={false} />
               <DataStatus />

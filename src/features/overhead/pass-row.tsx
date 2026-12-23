@@ -12,11 +12,11 @@ const LEAD_IN = 15_000;
 
 /** Puts the globe at the start of the pass, seen from above the observer. */
 function watch(satellite: Satellite, pass: Pass, place: Place): void {
-  const { setClock, select, setSheetOpen } = useStore.getState();
+  const { setClock, select, setSheet } = useStore.getState();
   const start = pass.visibility.kind === 'visible' ? pass.visibility.from : (pass.rise ?? pass.peak).time;
   setClock((_, wall) => ({ ...jumpTo(LIVE, start - LEAD_IN, wall), rate: 10 }));
   select(satellite.id);
-  setSheetOpen(false);
+  setSheet('closed');
   showPass(place, satellite);
 }
 

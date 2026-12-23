@@ -1,0 +1,317 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Overhead",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/elements": {
+      "get": {
+        "summary": "Current orbital elements for every active satellite and the brightest others",
+        "responses": {
+          "200": {
+            "description": "Elements, with their age and origin. Cached; supports If-None-Match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "number",
+                      "const": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "snapshot"
+                      ],
+                      "description": "snapshot: CelesTrak could not be reached, so this is the copy shipped with the app"
+                    },
+                    "retrievedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When these elements were downloaded from CelesTrak"
+                    },
+                    "bright": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999999999
+                      }
+                    },
+                    "groups": {
+                      "type": "object",
+                      "properties": {
+                        "stations": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999
+                          }
+                        },
+                        "navigation": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999
+                          }
+                        },
+                        "weather": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999
+                          }
+                        },
+                        "earth": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999
+                          }
+                        },
+                        "science": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999
+                          }
+                        }
+                      },
+                      "required": [
+                        "stations",
+                        "navigation",
+                        "weather",
+                        "earth",
+                        "science"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "satellites": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999,
+                            "description": "NORAD catalogue number, up to nine digits"
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "Name"
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 16,
+                            "description": "International designator"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+                            "description": "Epoch, UTC, to the microsecond"
+                          },
+                          {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 20,
+                            "description": "Mean motion, revolutions per day"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "exclusiveMaximum": 1,
+                            "description": "Eccentricity"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 180,
+                            "description": "Inclination, degrees"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360,
+                            "description": "Right ascension of the ascending node, degrees"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360,
+                            "description": "Argument of perigee, degrees"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360,
+                            "description": "Mean anomaly, degrees"
+                          },
+                          {
+                            "type": "number",
+                            "description": "BSTAR drag term, inverse Earth radii"
+                          },
+                          {
+                            "type": "number",
+                            "description": "First derivative of mean motion"
+                          },
+                          {
+                            "type": "number",
+                            "description": "Second derivative of mean motion"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 13,
+                        "maxItems": 13
+                      }
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "status",
+                    "retrievedAt",
+                    "bright",
+                    "groups",
+                    "satellites"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed since the given ETag"
+          },
+          "503": {
+            "description": "No data, not even the snapshot. Retry-After is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "elements_unavailable"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "For an uptime monitor. `degraded` means working, but not on current data.",
+        "responses": {
+          "200": {
+            "description": "Working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "degraded"
+                      ]
+                    },
+                    "elements": {
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "snapshot"
+                      ],
+                      "description": "snapshot: CelesTrak could not be reached, so this is the copy shipped with the app"
+                    },
+                    "retrievedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When these elements were downloaded from CelesTrak"
+                    },
+                    "satellites": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "elements",
+                    "retrievedAt",
+                    "satellites"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "down"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

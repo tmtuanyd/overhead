@@ -89,8 +89,7 @@ const surfaceFragment = /* glsl */ `
     // The sun's reflection on open water, which is the bluest part of the map.
     float water = smoothstep(0.004, 0.03, ground.b - ground.r * 1.15);
     float glint = max(dot(reflect(-sun, n), v), 0.0);
-    color += sunlight * water * smoothstep(0.0, 0.2, height)
-      * (pow(glint, 55.0) * 0.16 + pow(glint, 9.0) * 0.045);
+    color += sunlight * water * smoothstep(0.05, 0.35, height) * pow(glint, 40.0) * 0.13;
 
     // City lights come on as the sun goes down.
     float dark = 1.0 - smoothstep(-0.12, 0.03, height);

@@ -88,7 +88,7 @@ export function Combobox<T>(props: Props<T>) {
         />
       </div>
       {showing && (
-        <div className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-80 overflow-y-auto rounded-field bg-raise p-1.5 shadow-2xl">
+        <div className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-96 overflow-y-auto rounded-field bg-raise p-1.5 shadow-2xl">
           {options.length === 0 && <p className="px-2.5 py-2 text-sm text-dim">{empty}</p>}
           <ul id={`${id}-list`} role="listbox" aria-label={label}>
             {options.map((option, index) => (

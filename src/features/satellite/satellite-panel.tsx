@@ -196,3 +196,30 @@ export function SatellitePanel({ satellite }: { readonly satellite: Satellite })
     </article>
   );
 }
+
+/** Phones: just enough to follow the satellite while the globe and time controls stay in view. */
+export function SatelliteCard({ satellite }: { readonly satellite: Satellite }) {
+  const time = useSimTime(500);
+  const { select, setSheet } = useStore.getState();
+  const state = stateAt(satrecOf(satellite), time);
+  return (
+    <article aria-label={satellite.name} className="flex items-center gap-1 rounded-field bg-field py-1.5 pr-1 pl-4">
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate font-semibold">{familiarName(satellite.id) ?? satellite.name}</h2>
+        <p className="truncate text-sm text-dim">
+          {state
+            ? `${formatKm(toGeodetic(state.position).altitudeKm)} up, ${formatSpeed(state.inertialSpeed)}`
+            : 'No position for this time'}
+        </p>
+      </div>
+      <button
+        type="button"
+        className="min-h-11 rounded-md px-3 font-medium text-sun hover:bg-raise"
+        onClick={() => setSheet('details')}
+      >
+        Details
+      </button>
+      <IconButton icon="close" label="Close details" onClick={() => select(null)} />
+    </article>
+  );
+}

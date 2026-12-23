@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef, type RefObject } from 'react';
 import { Vector3 } from 'three';
 
+import { matchesFilters } from '@/core/classify';
 import { createObserver } from '@/core/frames';
 import { isBehindEarth } from '@/core/picking';
 import type { Vec3 } from '@/core/vec3';
@@ -32,12 +33,16 @@ export function LabelTracker({ nodes }: { readonly nodes: LabelNodes }) {
 
   useFrame(({ camera, size }) => {
     if (!catalogue) return;
-    const { selected, hovered, place } = useStore.getState();
+    const { selected, hovered, place, filters } = useStore.getState();
+    const passesFilters = (id: number): boolean => {
+      const index = catalogue.indexOf.get(id);
+      return index !== undefined && matchesFilters(catalogue.satellites[index], filters);
+    };
     const target = (key: LabelKey): Vec3 | null => {
       if (key === 'place') return place && createObserver(place.latitude, place.longitude).up;
       if (key === 'hovered') return hovered === selected ? null : at(hovered);
       if (key === 'selected') return at(selected);
-      return key === selected || key === hovered ? null : at(key);
+      return key === selected || key === hovered || !passesFilters(key) ? null : at(key);
     };
     const at = (id: number | null) => (id === null ? null : drawnPosition(frame, catalogue, id));
 

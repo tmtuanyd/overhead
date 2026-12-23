@@ -7,9 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "bench": "vitest run --project bench --disable-console-intercept",
+    "snapshot": "node scripts/refresh-snapshot.mjs",
+    "budget": "node scripts/check-bundle.mjs 600"
   },
   "dependencies": {
     "@fontsource-variable/overpass": "^5.3.1",
@@ -24,6 +27,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",

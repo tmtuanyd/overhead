@@ -11,6 +11,7 @@ export interface Place {
 }
 
 export type Panel = 'overhead' | 'explore';
+export type Sheet = 'closed' | 'panel' | 'details';
 
 /**
  * UI state only. The catalogue is server state and lives in its own provider; positions
@@ -24,8 +25,8 @@ interface AppState {
   /** Never leaves the browser: not in the URL, not in any request. */
   readonly place: Place | null;
   readonly panel: Panel;
-  /** Phones only: whether the panel covers the lower half of the globe. */
-  readonly sheetOpen: boolean;
+  /** Phones only: what covers the lower half of the globe. */
+  readonly sheet: Sheet;
 
   setClock(change: (clock: clocks.Clock, wall: number) => clocks.Clock): void;
   select(id: number | null): void;
@@ -35,7 +36,7 @@ interface AppState {
   setFilters(filters: Filters): void;
   setPlace(place: Place | null): void;
   openPanel(panel: Panel): void;
-  setSheetOpen(open: boolean): void;
+  setSheet(sheet: Sheet): void;
 }
 
 const toggle = <T>(list: readonly T[], item: T): T[] =>
@@ -50,10 +51,12 @@ export const useStore = create<AppState>()((set) => ({
   filters: NO_FILTERS,
   place: null,
   panel: 'overhead',
-  sheetOpen: false,
+  sheet: 'closed',
 
   setClock: (change) => set((state) => ({ clock: change(state.clock, Date.now()) })),
-  select: (selected) => set({ selected }),
+  // Choosing from an open sheet shows the choice in it; otherwise the globe stays in view.
+  select: (selected) =>
+    set(({ sheet }) => ({ selected, sheet: selected === null || sheet === 'closed' ? 'closed' : 'details' })),
   hover: (hovered) => set((state) => (state.hovered === hovered ? state : { hovered })),
   toggleGroup: (group) =>
     set(({ filters }) => ({ filters: { ...filters, groups: toggle(filters.groups, group) } })),
@@ -61,8 +64,8 @@ export const useStore = create<AppState>()((set) => ({
     set(({ filters }) => ({ filters: { ...filters, orbits: toggle(filters.orbits, orbit) } })),
   setFilters: (filters) => set({ filters }),
   setPlace: (place) => set({ place }),
-  openPanel: (panel) => set({ panel, sheetOpen: true }),
-  setSheetOpen: (sheetOpen) => set({ sheetOpen }),
+  openPanel: (panel) => set({ panel, sheet: 'panel' }),
+  setSheet: (sheet) => set({ sheet }),
 }));
 
 /** The current simulated time, for code outside React's render. */

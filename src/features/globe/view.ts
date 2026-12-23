@@ -31,7 +31,11 @@ function show(view: View): void {
 export function showSatellite(satellite: Satellite): void {
   const position = positionAt(satellite, simTime());
   if (!position) return;
-  show({ direction: normalize(position), distance: Math.max(3.4, length(position) * 2.1) });
+  const radius = length(position);
+  const { x, y, z } = normalize(position);
+  // A distant orbit seen exactly edge-on is only a line, so look at it from a little above.
+  const lift = radius > 2 ? 0.15 : 0;
+  show({ direction: normalize({ x, y, z: z + lift }), distance: Math.max(3.4, radius * 2.4) });
 }
 
 export function showPlace(place: Place): void {
